@@ -51,8 +51,8 @@ class SiteActions {
   static removePerson() {
     return {
       name: "remove_person",
-      description: "Call it only when the visitor asks. Removes one person; the site refuses while they are the only person sharing an item. Returns the updated bill.",
-      effect: "write",
+      description: "Call it only when the visitor asks. Removes one person; the site refuses while they are the only person sharing an item. The browser asks the visitor to confirm. Returns the updated bill.",
+      effect: "irreversible",
       inputSchema: {
         type: "object",
         additionalProperties: false,
@@ -122,8 +122,8 @@ class SiteActions {
   static removeItem() {
     return {
       name: "remove_item",
-      description: "Call it only when the visitor asks. Removes one item by its id from website_get_bill. Returns the updated bill.",
-      effect: "write",
+      description: "Call it only when the visitor asks. Removes one item by its id from website_get_bill. The browser asks the visitor to confirm. Returns the updated bill.",
+      effect: "irreversible",
       inputSchema: {
         type: "object",
         additionalProperties: false,

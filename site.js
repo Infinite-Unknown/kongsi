@@ -30,6 +30,18 @@ export class AssistantMount {
       confirm: "Clear the bill",
       decline: "Keep the bill",
     },
+    "remove_person": {
+      title: "Remove this person?",
+      sentence: "They come off the bill and off every item they share, so the other shares change. This page has no undo.",
+      confirm: "Remove the person",
+      decline: "Keep the person",
+    },
+    "remove_item": {
+      title: "Remove this item?",
+      sentence: "The item, its price and who shared it come off the bill. This page has no undo.",
+      confirm: "Remove the item",
+      decline: "Keep the item",
+    },
   };
 
   /**
@@ -272,6 +284,27 @@ export class AssistantMount {
         "People": check.people.join(", ") || "None",
         "Items": String(check.itemCount),
         "Bill total": check.total,
+      };
+    }
+    if (action === "remove_person") {
+      const check = App.page.checkRemovePerson(args.name);
+      if (!check.ok) {
+        return { refusal: check.reason };
+      }
+      return {
+        "Person": check.name,
+        "Shares": check.sharedItems.join(", ") || "No items",
+        "Paid the bill": check.isPayer ? "Yes - the payer will be cleared" : "No",
+      };
+    }
+    if (action === "remove_item") {
+      const check = App.page.checkRemoveItem(args.id);
+      if (!check.ok) {
+        return { refusal: check.reason };
+      }
+      return {
+        "Item": check.quantity > 1 ? `${check.name} x ${check.quantity}` : check.name,
+        "Shared by": check.sharedBy.join(", ") || "Everyone",
       };
     }
     return {};

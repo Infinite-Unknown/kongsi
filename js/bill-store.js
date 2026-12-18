@@ -212,6 +212,23 @@ export class BillStore {
    * item never silently becomes "everyone's".
    */
   removePerson(name) {
+    const check = this.checkRemovePerson(name);
+    if (!check.ok) return check;
+    const person = this.findPerson(name);
+    this.people = this.people.filter((p) => p.id !== person.id);
+    for (const item of this.items) {
+      item.sharedBy = item.sharedBy.filter((id) => id !== person.id);
+    }
+    if (this.paidBy === person.id) this.paidBy = null;
+    this.changed();
+    return { ok: true, removed: person.name, state: this.getState() };
+  }
+
+  /**
+   * Read-only check for removePerson: who would be removed and what changes with them,
+   * or why it would be refused.
+   */
+  checkRemovePerson(name) {
     const person = this.findPerson(name);
     if (!person) {
       return { ok: false, reason: `No one called "${tidyName(name)}" is on the bill.`, field: "personName" };
@@ -224,13 +241,12 @@ export class BillStore {
         field: "personName",
       };
     }
-    this.people = this.people.filter((p) => p.id !== person.id);
-    for (const item of this.items) {
-      item.sharedBy = item.sharedBy.filter((id) => id !== person.id);
-    }
-    if (this.paidBy === person.id) this.paidBy = null;
-    this.changed();
-    return { ok: true, removed: person.name, state: this.getState() };
+    return {
+      ok: true,
+      name: person.name,
+      sharedItems: this.items.filter((i) => i.sharedBy.includes(person.id)).map((i) => i.name),
+      isPayer: this.paidBy === person.id,
+    };
   }
 
   // ---- items ---------------------------------------------------------------------
@@ -336,13 +352,25 @@ export class BillStore {
   }
 
   removeItem(id) {
+    const check = this.checkRemoveItem(id);
+    if (!check.ok) return check;
+    const item = this.items.find((i) => i.id === id);
+    this.items = this.items.filter((i) => i.id !== id);
+    this.changed();
+    return { ok: true, removed: item.name, state: this.getState() };
+  }
+
+  /**
+   * Read-only check for removeItem: which item would be removed, or why it would be
+   * refused.
+   */
+  checkRemoveItem(id) {
     const item = this.items.find((i) => i.id === id);
     if (!item) {
       return { ok: false, reason: `There is no item with id "${id}".`, field: "itemId" };
     }
-    this.items = this.items.filter((i) => i.id !== id);
-    this.changed();
-    return { ok: true, removed: item.name, state: this.getState() };
+    const sharers = item.sharedBy.map((pid) => this.people.find((p) => p.id === pid)?.name).filter(Boolean);
+    return { ok: true, name: item.name, quantity: item.quantity, sharedBy: sharers };
   }
 
   // ---- charges and payer ---------------------------------------------------------

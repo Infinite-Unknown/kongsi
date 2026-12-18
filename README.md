@@ -33,7 +33,7 @@ Built on the [Minimum Viable Specification for a Worldwide Agentic Web](https://
 | Interface for people | the chat on `index.html`, next to the live bill |
 | LLM and key settings (BYOK) | **AI model settings** under the chat: any OpenAI-compatible provider, Connect with Otari / OpenRouter, or a local model |
 | Grounded site actions | `site-actions.js`: 10 `website_*` tools (read, write, irreversible) wrapping `js/bill-store.js` |
-| User-owned writes | `clear_bill` is irreversible: `site.js` shows the site's own confirmation dialog with what will be cleared |
+| User-owned writes | `clear_bill`, `remove_person` and `remove_item` are irreversible: `site.js` shows the site's own confirmation dialog with what will be removed |
 | Callable by other agent sites | `bridge/` + `bridge/bridge-actions.js` share `calculate_split` (read only, `callerOrigins: ["*"]`) |
 | Discovery files | `agent-mcp.json`, `.well-known/nsdeploy.json`, `.well-known/nsdeploy-agent.json` |
 | Public files with CORS | `_headers` (Netlify / Cloudflare Pages) and `scripts/serve.mjs` |
@@ -89,9 +89,10 @@ node "$SKILL_DIR/scripts/check_partner.mjs" http://127.0.0.1:8471/kongsi_bill_sp
 |---|---|---|
 | `get_bill` | read | People, items with ids, charges, totals, shares, who owes the payer, version |
 | `add_people` | write | Adds people by name |
-| `remove_person` | write | Removes a person; refused while they are the only one sharing an item |
+| `remove_person` | irreversible | Removes a person, after the visitor confirms; refused while they are the only one sharing an item |
 | `add_items` | write | Adds several items at once; sharers not yet on the bill are added |
-| `update_item` / `remove_item` | write | Corrects or removes one item |
+| `update_item` | write | Corrects one item |
+| `remove_item` | irreversible | Removes one item, after the visitor confirms in the site's dialog |
 | `set_charges` | write | Service %, tax %, tax on service or not, discount, rounding |
 | `set_payer` | write | Who paid the whole bill |
 | `calculate_split` | read | What-if split of a bill given in full; changes nothing (also shared with other sites) |
@@ -156,7 +157,7 @@ DESIGN.md                             visual design and motion notes
 - The model is told never to compute money, but a model can still add numbers in its own
   wording (one reply added two amounts owed into a total). The bill on the page is the source
   of truth.
-- `write` tools run without a dialog (only `clear_bill` asks), as in the reference runtime.
+- `write` tools run without a dialog (only `clear_bill`, `remove_person` and `remove_item` ask), as in the reference runtime.
 - Amounts are Ringgit only; one item cannot be split unevenly (add it as two items).
 - Cross-site calls are bounded by the runtime: 90 s and 24 agent calls per visitor message.
 
